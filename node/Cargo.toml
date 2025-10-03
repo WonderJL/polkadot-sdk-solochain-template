@@ -24,6 +24,10 @@ frame-system.default-features = true
 frame-system.workspace = true
 futures = { features = ["thread-pool"], workspace = true }
 jsonrpsee = { features = ["server"], workspace = true }
+codec.workspace = true
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { workspace = true, features = ["std"] }
+tokio = { version = "1.45.0", features = ["time"] }
 pallet-transaction-payment-rpc.default-features = true
 pallet-transaction-payment-rpc.workspace = true
 pallet-transaction-payment.default-features = true

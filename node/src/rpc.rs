@@ -7,12 +7,16 @@
 
 use std::sync::Arc;
 
+mod dummy_lite;
+
 use jsonrpsee::RpcModule;
 use sc_transaction_pool_api::TransactionPool;
 use solochain_template_runtime::{opaque::Block, AccountId, Balance, Nonce};
 use sp_api::ProvideRuntimeApi;
 use sp_block_builder::BlockBuilder;
 use sp_blockchain::{Error as BlockChainError, HeaderBackend, HeaderMetadata};
+
+use self::dummy_lite::{DummyLiteRpcServer, LiteUpsertRpc};
 
 /// Full client dependencies.
 pub struct FullDeps<C, P> {
@@ -33,7 +37,7 @@ where
 	C::Api: substrate_frame_rpc_system::AccountNonceApi<Block, AccountId, Nonce>,
 	C::Api: pallet_transaction_payment_rpc::TransactionPaymentRuntimeApi<Block, Balance>,
 	C::Api: BlockBuilder<Block>,
-	P: TransactionPool + 'static,
+	P: TransactionPool<Block = Block> + 'static,
 {
 	use pallet_transaction_payment_rpc::{TransactionPayment, TransactionPaymentApiServer};
 	use substrate_frame_rpc_system::{System, SystemApiServer};
@@ -41,8 +45,14 @@ where
 	let mut module = RpcModule::new(());
 	let FullDeps { client, pool } = deps;
 
-	module.merge(System::new(client.clone(), pool).into_rpc())?;
-	module.merge(TransactionPayment::new(client).into_rpc())?;
+	let system_client = client.clone();
+	let system_pool = pool.clone();
+	module.merge(System::new(system_client, system_pool).into_rpc())?;
+
+	let tx_payment_client = client.clone();
+	module.merge(TransactionPayment::new(tx_payment_client).into_rpc())?;
+
+	module.merge(LiteUpsertRpc::new(client, pool).into_rpc())?;
 
 	// Extend this RPC with a custom API by using the following syntax.
 	// `YourRpcStruct` should have a reference to a client, which is needed
