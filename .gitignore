@@ -1,1 +1,4 @@
 target/
+scripts/run_dummy_lite_smoke.sh
+.localchain/
+logs/
